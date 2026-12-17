@@ -108,5 +108,5 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
 let deferred=null;const btn=document.getElementById('installBtn');
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;btn.style.display='block';});
 btn.addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;btn.style.display='none';});
-addEventListener('appinstalled',()=>btn.style.display='none');
+addEventListener('appinstalled',()=>btn.style.display='none'); const isStandalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true; const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1); if(isStandalone)btn.style.display='none'; else if(isIOS){btn.style.display='block';const hint=document.createElement('p');hint.hidden=true;hint.textContent='To install: tap the Share button, then “Add to Home Screen”.';hint.style.cssText='margin:0 0 14px;padding:12px 14px;border:1.5px solid #e4e8ec;border-radius:14px;background:#fff;font-weight:600;font-size:15px;line-height:1.45';btn.after(hint);btn.addEventListener('click',()=>{hint.hidden=!hint.hidden;});}
 </script></body></html>
