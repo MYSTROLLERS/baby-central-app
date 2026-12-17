@@ -81,7 +81,8 @@ function render(list,total){grid.innerHTML='';empty.hidden=list.length>0;
  list.forEach(p=>{const a=document.createElement('a');a.className='card';a.href=p.url;
   a.innerHTML='<img loading="lazy" alt=""><div class="b"><span class="brand"></span><span class="name"></span>'+
    '<span class="row"><span class="price"></span><button class="gift" aria-label="Add to Baby Registry">🎁</button></span></div>';
-  a.querySelector('img').src=p.image_url;a.querySelector('.brand').textContent=p.brand||'';
+  const im=a.querySelector('img');im.onerror=()=>{im.onerror=null;im.src='icons/icon-512.png';};im.src=p.image_url;
+  a.querySelector('.brand').textContent=p.brand||'';
   a.querySelector('.name').textContent=p.name;
   a.querySelector('.price').textContent=(p.price||'')+(p.stock===0?' · Out of stock':'');
   a.querySelector('.gift').addEventListener('click',e=>{e.preventDefault();location.href=giftUrl(p);});
