@@ -54,7 +54,7 @@ nav a.on{color:#3d8a44}
 <a class="hero" href="https://registry.mystrollers.com/"><b>🎁 Baby Registry</b><span>Free consult + 10% off to complete</span>
 <small>Start or find a registry — tap the pink gift on any item to add it.</small></a>
 <h2 id="gridTitle">Shop favorites</h2>
-<div class="grid" id="grid"></div><p class="empty" id="empty" hidden>No matches here — <a href="https://www.mystrollers.com/search/">search the full store</a>.</p>
+<div class="grid" id="grid"></div><p class="empty" id="more" hidden></p><p class="empty" id="empty" hidden>No matches — try fewer words, or <a href="https://www.mystrollers.com/search/">search the full store</a>.</p>
 <h2>More at Baby Central</h2>
 <div class="tiles">
 <a class="tile" style="background:#e4f6d8" href="https://calendly.com/babycentral">📅 Book a Consult<small>Layette · Gear · Registry · Furniture</small></a>
@@ -71,24 +71,38 @@ Baby gear delivered &amp; assembled <b>free</b> · Furniture delivery &amp; asse
 <a href="https://calendly.com/babycentral"><i>📅</i>Book</a><a href="https://www.mystrollers.com/cart/"><i>🛒</i>Cart</a>
 <a href="tel:+17183722229"><i>📞</i>Call</a></nav>
 <script>
-const grid=document.getElementById('grid'),empty=document.getElementById('empty'),title=document.getElementById('gridTitle');
-let PRODUCTS=[];
+const grid=document.getElementById('grid'),empty=document.getElementById('empty'),more=document.getElementById('more'),title=document.getElementById('gridTitle'),qInput=document.getElementById('q');
+let PRODUCTS=[];const MAX=60;
 function giftUrl(p){const q=new URLSearchParams({product:p.name,price:(p.price||'').replace(/[^0-9.]/g,''),image:p.image_url,url:p.url});
  return 'https://registry.mystrollers.com/#'+q.toString().replace(/\+/g,'+');}
-function render(list){grid.innerHTML='';empty.hidden=list.length>0;
+function render(list,total){grid.innerHTML='';empty.hidden=list.length>0;
+ more.hidden=!(total>list.length);
+ if(total>list.length)more.textContent='Showing first '+list.length+' of '+total+' — keep typing to narrow it down.';
  list.forEach(p=>{const a=document.createElement('a');a.className='card';a.href=p.url;
   a.innerHTML='<img loading="lazy" alt=""><div class="b"><span class="brand"></span><span class="name"></span>'+
    '<span class="row"><span class="price"></span><button class="gift" aria-label="Add to Baby Registry">🎁</button></span></div>';
   a.querySelector('img').src=p.image_url;a.querySelector('.brand').textContent=p.brand||'';
-  a.querySelector('.name').textContent=p.name;a.querySelector('.price').textContent=p.price||'';
+  a.querySelector('.name').textContent=p.name;
+  a.querySelector('.price').textContent=(p.price||'')+(p.stock===0?' · Out of stock':'');
   a.querySelector('.gift').addEventListener('click',e=>{e.preventDefault();location.href=giftUrl(p);});
   grid.appendChild(a);});}
-fetch('products.json').then(r=>r.json()).then(d=>{PRODUCTS=d;render(d);}).catch(()=>{empty.hidden=false;});
-document.getElementById('searchForm').addEventListener('submit',e=>{e.preventDefault();
- const q=document.getElementById('q').value.trim().toLowerCase();
- if(!q){title.textContent='Shop favorites';render(PRODUCTS);return;}
- title.textContent='Results for “'+q+'”';
- render(PRODUCTS.filter(p=>(p.name+' '+p.brand).toLowerCase().includes(q)));});
+function favorites(){title.textContent='Shop favorites';render(PRODUCTS.filter(p=>p.fav));}
+function search(){const q=qInput.value.trim().toLowerCase();
+ if(!q){favorites();return;}
+ const toks=q.split(/\s+/);
+ const hits=PRODUCTS.map(p=>{const name=p.name.toLowerCase(),hay=name+' '+(p.brand||'').toLowerCase()+' '+(p.type||'').toLowerCase();
+   if(!toks.every(t=>hay.includes(t)))return null;
+   let s=(p.fav?3:0)+(p.stock===0?-2:0);
+   toks.forEach(t=>{if(name.includes(t))s+=2;if((p.brand||'').toLowerCase()===t)s+=2;});
+   if(name.includes(q))s+=4;return[p,s];}).filter(Boolean)
+  .sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+ title.textContent=hits.length+' result'+(hits.length===1?'':'s')+' for “'+q+'”';
+ render(hits.slice(0,MAX),hits.length);}
+fetch('products.json').then(r=>r.json()).then(d=>{PRODUCTS=d;
+ qInput.placeholder='Search '+d.length.toLocaleString()+' items…';search();})
+ .catch(()=>{empty.hidden=false;});
+document.getElementById('searchForm').addEventListener('submit',e=>{e.preventDefault();search();qInput.blur();});
+let deb;qInput.addEventListener('input',()=>{clearTimeout(deb);deb=setTimeout(search,120);});
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 let deferred=null;const btn=document.getElementById('installBtn');
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;btn.style.display='block';});
