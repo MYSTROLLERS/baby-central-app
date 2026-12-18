@@ -20,7 +20,8 @@ main{max-width:640px;margin:0 auto;padding:8px 16px}
 .hero{display:block;text-decoration:none;color:#23303f;background:#fde7ee;border-radius:24px;padding:20px;margin:14px 0}
 .hero b{font-size:26px;display:block}.hero span{color:#96466a;font-weight:700;font-size:17px}
 .hero small{display:block;color:#5f6e7d;margin-top:4px;font-size:14px}
-.install{display:none;width:100%;border:0;border-radius:14px;padding:15px;font-size:17px;font-weight:700;background:#54a05a;color:#fff;margin:4px 0 14px}
+.install{display:block;cursor:pointer;width:100%;border:0;border-radius:14px;padding:15px;font-size:17px;font-weight:700;background:#54a05a;color:#fff;margin:4px 0 14px}
+.installHelp{background:#eef7ee;border:1px solid #bcd8bc;border-radius:14px;padding:14px 16px;margin:-4px 0 14px;font-size:16px;line-height:1.5}.installHelp b{display:block;margin-bottom:4px}
 h2{font-size:21px;margin:18px 0 12px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .card{background:#fff;border:1px solid #e8ecef;border-radius:20px;overflow:hidden;text-decoration:none;color:#23303f;display:flex;flex-direction:column}
@@ -44,7 +45,8 @@ nav a.on{color:#3d8a44}
 </style></head><body>
 <header><img src="icons/merged-logo.png" alt="Baby Central — My Strollers"></header>
 <main>
-<button class="install" id="installBtn">📲 Add Baby Central to your home screen</button>
+<button class="install" id="installBtn" type="button">📲 Add Baby Central to your home screen</button>
+<div class="installHelp" id="installHelp" hidden></div>
 <form class="search" id="searchForm"><input id="q" type="search" placeholder="Search strollers, cribs, car seats…" aria-label="Search products"><button>Search</button></form>
 <div class="cats">
 <a href="https://www.mystrollers.com/strollers/">Strollers</a><a href="https://www.mystrollers.com/gear/">Gear</a>
@@ -105,8 +107,20 @@ fetch('products.json').then(r=>r.json()).then(d=>{PRODUCTS=d;
 document.getElementById('searchForm').addEventListener('submit',e=>{e.preventDefault();search();qInput.blur();});
 let deb;qInput.addEventListener('input',()=>{clearTimeout(deb);deb=setTimeout(search,120);});
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
-let deferred=null;const btn=document.getElementById('installBtn');
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;btn.style.display='block';});
-btn.addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;btn.style.display='none';});
-addEventListener('appinstalled',()=>btn.style.display='none'); const isStandalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true; const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1); if(isStandalone)btn.style.display='none'; else if(isIOS){btn.style.display='block';const hint=document.createElement('p');hint.hidden=true;hint.textContent='To install: tap the Share button, then “Add to Home Screen”.';hint.style.cssText='margin:0 0 14px;padding:12px 14px;border:1.5px solid #e4e8ec;border-radius:14px;background:#fff;font-weight:600;font-size:15px;line-height:1.45';btn.after(hint);btn.addEventListener('click',()=>{hint.hidden=!hint.hidden;});}
+let deferred=null;const btn=document.getElementById('installBtn'),help=document.getElementById('installHelp');
+const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+if(installed){btn.style.display='none';help.hidden=true;}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(!installed)btn.style.display='block';});
+btn.addEventListener('click',async()=>{
+ if(deferred){deferred.prompt();const choice=await deferred.userChoice;deferred=null;
+  if(choice&&choice.outcome==='accepted'){btn.style.display='none';help.hidden=true;}return;}
+ const ua=navigator.userAgent;
+ const ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ help.innerHTML=ios
+  ?'<b>On iPhone or iPad:</b>Tap the Share button at the bottom of Safari (the square with an arrow pointing up), scroll down, tap <b>Add to Home Screen</b>, then tap <b>Add</b>.'
+  :/Android/.test(ua)
+   ?'<b>On Android:</b>Tap the browser menu (⋮), then tap <b>Install app</b> or <b>Add to Home screen</b>.'
+   :'<b>On this device:</b>Open your browser menu and choose <b>Install app</b> or <b>Add to Home screen</b>. On a phone, open app.mystrollers.com and tap this button there.';
+ help.hidden=!help.hidden;});
+addEventListener('appinstalled',()=>{btn.style.display='none';help.hidden=true;});
 </script></body></html>
